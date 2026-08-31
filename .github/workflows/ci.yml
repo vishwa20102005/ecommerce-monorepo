@@ -1,0 +1,46 @@
+name: Production CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-and-test:
+    name: Lint, Test & Verify Build
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install Workspace Dependencies
+        run: npm ci
+
+      - name: Execute Monorepo Linting
+        run: npm run lint
+
+      - name: Execute Full Integration Test Suites
+        run: npm run test
+
+      - name: Verify Frontend Production Build (Vite)
+        run: npm run build --workspace=frontend
+
+      - name: Verify Backend Production Compilation (TypeScript)
+        run: npm run build --workspace=backend
+
+      - name: Status Confirmation
+        run: echo "Monorepo validation, testing, and production builds completed successfully."
